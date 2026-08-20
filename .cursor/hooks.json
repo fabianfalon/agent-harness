@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "bash .cursor/hooks/block-env-dump.sh",
+        "description": "Blocks env dumps and naive .env reads (guardrail, not a security boundary)"
+      }
+    ]
+  }
+}
