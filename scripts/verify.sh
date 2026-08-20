@@ -162,6 +162,85 @@ else
 fi
 
 echo ""
+echo "== --project smoke =="
+PROJECT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/harness-project.XXXXXX")"
+cleanup_project_tmp() {
+  rm -rf "$PROJECT_TMP"
+}
+trap cleanup_project_tmp EXIT
+
+if ./scripts/install.sh --project "$PROJECT_TMP" --dry-run >/dev/null; then
+  if [[ ! -e "$PROJECT_TMP/AGENTS.md" ]]; then
+    pass "install.sh --project --dry-run (no writes)"
+  else
+    fail "install.sh --project --dry-run wrote files"
+  fi
+else
+  fail "install.sh --project --dry-run"
+fi
+
+if ./scripts/install.sh --project "$PROJECT_TMP" >/dev/null; then
+  pass "install.sh --project (first run)"
+else
+  fail "install.sh --project (first run)"
+fi
+
+for path in \
+  "AGENTS.md" \
+  "CLAUDE.md" \
+  ".agents/skills" \
+  ".cursor/skills" \
+  ".claude/skills" \
+  ".opencode/skills" \
+  ".agents/plans/.gitkeep" \
+  ".agents/plans/_template/plan.md" \
+  ".cursor/hooks.json" \
+  ".cursor/hooks/block-env-dump.sh" \
+  ".claude/settings.json" \
+  ".opencode/plugins/block-env-dump.ts" \
+  ".agents/docs-index.md"
+do
+  if [[ -e "$PROJECT_TMP/$path" || -L "$PROJECT_TMP/$path" ]]; then
+    pass "project has $path"
+  else
+    fail "project missing $path"
+  fi
+done
+
+if [[ -L "$PROJECT_TMP/.agents/skills" && -e "$PROJECT_TMP/.agents/skills/rpi-plan-create/SKILL.md" ]]; then
+  pass "project skills resolve to harness"
+else
+  fail "project skills symlink broken"
+fi
+
+if [[ -x "$PROJECT_TMP/.cursor/hooks/block-env-dump.sh" ]]; then
+  pass "project hook executable"
+else
+  fail "project hook not executable"
+fi
+
+printf 'KEEPME\n' >"$PROJECT_TMP/AGENTS.md"
+project_reinstall_out="$(./scripts/install.sh --project "$PROJECT_TMP" 2>&1)" || true
+if grep -q 'skip.*AGENTS.md' <<<"$project_reinstall_out"; then
+  if [[ "$(cat "$PROJECT_TMP/AGENTS.md")" == "KEEPME" ]]; then
+    pass "existing AGENTS.md skipped/unchanged"
+  else
+    fail "AGENTS.md was overwritten"
+  fi
+else
+  fail "expected skip message for existing AGENTS.md"
+fi
+
+if ./scripts/install.sh --project "$PROJECT_TMP" >/dev/null; then
+  pass "install.sh --project (idempotent)"
+else
+  fail "install.sh --project (idempotent)"
+fi
+
+trap - EXIT
+cleanup_project_tmp
+
+echo ""
 if [[ "$failures" -gt 0 ]]; then
   echo "verify failed: $failures check(s)" >&2
   exit 1

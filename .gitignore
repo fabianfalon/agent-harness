@@ -19,6 +19,8 @@ Thumbs.db
 !.agents/plans/_template/**
 !.agents/plans/2026_08_20-personal-harness-foundation/
 !.agents/plans/2026_08_20-personal-harness-foundation/**
+!.agents/plans/2026_08_20-install-project-scaffold/
+!.agents/plans/2026_08_20-install-project-scaffold/**
 
 # Conversation exports next to plans (may contain private context)
 .agents/plans/**/*-conversation.md
