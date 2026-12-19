@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Structural verification for the personal agent harness.
+# Structural verification for the agent harness.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -66,13 +66,27 @@ require_file "scripts/install.sh"
 require_file "scripts/verify.sh"
 require_dir ".agents/skills"
 require_dir ".agents/plans"
+require_dir "docs"
+require_file "docs/README.md"
 require_file ".agents/docs-index.md"
-require_file ".agents/skills/rpi-plan-create/SKILL.md"
-require_file ".agents/skills/rpi-plan-create/resources/plan-guidelines.md"
-require_file ".agents/skills/rpi-plan-implement/SKILL.md"
+require_file ".agents/skills/create-plan/SKILL.md"
+require_file ".agents/skills/create-plan/resources/plan-guidelines.md"
+require_file ".agents/skills/implement-plan-phase/SKILL.md"
+require_file ".agents/skills/commit/SKILL.md"
+require_file ".agents/skills/create-pull-request/SKILL.md"
+require_file ".agents/skills/create-pull-request/references/pull-request-template.md"
+require_file ".agents/skills/create-doc/SKILL.md"
+require_file ".agents/skills/grill-me/SKILL.md"
 require_file ".agents/skills/tdd/SKILL.md"
+require_file ".agents/skills/add-tests/SKILL.md"
 require_file ".agents/skills/run-checks/SKILL.md"
-require_file ".agents/skills/git-conventional-commit/SKILL.md"
+require_file ".agents/skills/review-pr/SKILL.md"
+require_file ".agents/skills/debugging/SKILL.md"
+require_file ".agents/skills/security-audit/SKILL.md"
+require_file ".agents/skills/make-migration/SKILL.md"
+require_file ".agents/skills/new-endpoint/SKILL.md"
+require_file ".agents/skills/new-django-app/SKILL.md"
+require_file ".agents/skills/new-django-project/SKILL.md"
 require_file ".agents/plans/_template/plan.md"
 require_file ".opencode/agents/planner.md"
 require_file ".opencode/agents/implementer.md"
@@ -90,13 +104,14 @@ require_symlink ".opencode/skills" "../.agents/skills"
 require_symlink ".claude/skills" "../.agents/skills"
 require_symlink ".cursor/skills" "../.agents/skills"
 
-PLAYBOOK_DOCS_DEFAULT="$(cd "$ROOT/.." && pwd)/agentic-engineering-playbook/docs"
-PLAYBOOK_DOCS="${PLAYBOOK_DOCS:-$PLAYBOOK_DOCS_DEFAULT}"
-EXPECTED_DOCS_LINK="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$PLAYBOOK_DOCS" "$ROOT/.agents")"
-require_symlink ".agents/docs" "$EXPECTED_DOCS_LINK"
+if [[ -e ".agents/docs" || -L ".agents/docs" ]]; then
+  fail ".agents/docs should not exist; docs live in docs/"
+else
+  pass "no playbook docs symlink"
+fi
 
 echo ""
-echo "== playbook docs reachable via .agents/docs =="
+echo "== vendored docs =="
 for doc in \
   "backend/django-app-structure.md" \
   "backend/fastapi-ddd-structure.md" \
@@ -107,10 +122,95 @@ for doc in \
   "database/migration-conventions.md" \
   "security/owasp-top10.md" \
   "frontend/vue-best-practices.md" \
-  "documentation-standard.md"
+  "frontend/vue-router-guards.md" \
+  "documentation-standard.md" \
+  "workflow/conventional-commits.md" \
+  "workflow/spec-driven-development.md"
 do
-  require_file ".agents/docs/$doc"
+  require_file "docs/$doc"
 done
+
+if grep -q 'docs/backend/django-app-structure.md' AGENTS.md; then
+  pass "AGENTS.md routes to docs/"
+else
+  fail "AGENTS.md does not route to docs/"
+fi
+
+if grep -q '\.agents/docs/' AGENTS.md; then
+  fail "AGENTS.md still routes to .agents/docs/"
+else
+  pass "AGENTS.md does not route to .agents/docs/"
+fi
+
+echo ""
+echo "== unified skills =="
+for retired in \
+  rpi-plan-create \
+  rpi-plan-implement \
+  git-conventional-commit \
+  convention-capture \
+  django \
+  fastapi \
+  python-quality \
+  code-review
+do
+  if [[ -e ".agents/skills/$retired" ]]; then
+    fail "retired skill still present: $retired"
+  else
+    pass "retired skill removed: $retired"
+  fi
+done
+
+if grep -q 'Given/When/Then' .agents/skills/create-plan/resources/plan-guidelines.md; then
+  pass "create-plan guidelines include Spec Given/When/Then"
+else
+  fail "create-plan guidelines missing Spec Given/When/Then"
+fi
+
+if grep -R -n -E '\.agents/docs/|factory\.conf|docs/conventions/' .agents/skills >/dev/null; then
+  fail "a skill still points at .agents/docs, factory.conf, or docs/conventions"
+else
+  pass "skills read docs/ with no playbook or factory paths"
+fi
+
+if grep -q 'create-plan' AGENTS.md && grep -q 'implement-plan-phase' AGENTS.md; then
+  pass "AGENTS.md names the SDD skills"
+else
+  fail "AGENTS.md does not name create-plan and implement-plan-phase"
+fi
+
+echo ""
+echo "== README, plan template, OpenCode =="
+if grep -q 'create-plan' README.md && grep -q 'implement-plan-phase' README.md \
+  && grep -q 'Claude Code' README.md && grep -q 'Cursor' README.md && grep -q 'Codex' README.md; then
+  pass "README names the workflow and the three agents"
+else
+  fail "README does not name create-plan, implement-plan-phase, Claude Code, Cursor, and Codex"
+fi
+
+if grep -E -q 'PLAYBOOK_DOCS|rpi-plan-create|rpi-plan-implement|git-conventional-commit' README.md; then
+  fail "README still describes the old playbook symlink or retired skill names"
+else
+  pass "README does not describe the old playbook symlink or retired skill names"
+fi
+
+if grep -q 'Given' .agents/plans/_template/plan.md && grep -q '## Spec' .agents/plans/_template/plan.md; then
+  pass "plan template includes Spec and Given/When/Then"
+else
+  fail "plan template missing Spec or Given/When/Then"
+fi
+
+if grep -q 'created_by:' .agents/plans/_template/plan.md; then
+  fail "plan template still records tool or model metadata"
+else
+  pass "plan template has no tool or model metadata"
+fi
+
+if grep -q 'create-plan' .opencode/agents/planner.md && grep -q 'implement-plan-phase' .opencode/agents/implementer.md; then
+  pass "OpenCode planner and implementer name the SDD skills"
+else
+  fail "OpenCode planner or implementer does not name the SDD skills"
+fi
 
 echo ""
 echo "== safety hooks =="
@@ -149,17 +249,38 @@ fi
 
 echo ""
 echo "== install idempotency =="
-if ./scripts/install.sh --dry-run >/dev/null; then
+INSTALL_HOME="$(mktemp -d "${TMPDIR:-/tmp}/harness-home.XXXXXX")"
+cleanup_install_home() {
+  rm -rf "$INSTALL_HOME"
+}
+trap cleanup_install_home EXIT
+
+if HOME="$INSTALL_HOME" ./scripts/install.sh --dry-run >/dev/null; then
   pass "install.sh --dry-run"
 else
   fail "install.sh --dry-run"
 fi
 
-if ./scripts/install.sh >/dev/null; then
+if HOME="$INSTALL_HOME" ./scripts/install.sh >/dev/null; then
   pass "install.sh (idempotent)"
 else
   fail "install.sh (idempotent)"
 fi
+
+if HOME="$INSTALL_HOME" ./scripts/install.sh >/dev/null; then
+  pass "install.sh (second run)"
+else
+  fail "install.sh (second run)"
+fi
+
+for skill_root in ".agents/skills" ".claude/skills" ".cursor/skills"; do
+  skill_link="$INSTALL_HOME/$skill_root/create-plan"
+  if [[ -L "$skill_link" && -e "$skill_link/SKILL.md" ]]; then
+    pass "user skill link $skill_root/create-plan"
+  else
+    fail "missing user skill link $skill_root/create-plan"
+  fi
+done
 
 echo ""
 echo "== --project smoke =="
@@ -167,7 +288,6 @@ PROJECT_TMP="$(mktemp -d "${TMPDIR:-/tmp}/harness-project.XXXXXX")"
 cleanup_project_tmp() {
   rm -rf "$PROJECT_TMP"
 }
-trap cleanup_project_tmp EXIT
 
 if ./scripts/install.sh --project "$PROJECT_TMP" --dry-run >/dev/null; then
   if [[ ! -e "$PROJECT_TMP/AGENTS.md" ]]; then
@@ -198,7 +318,9 @@ for path in \
   ".cursor/hooks/block-env-dump.sh" \
   ".claude/settings.json" \
   ".opencode/plugins/block-env-dump.ts" \
-  ".agents/docs-index.md"
+  ".agents/docs-index.md" \
+  "docs/README.md" \
+  "docs/backend/api-design.md"
 do
   if [[ -e "$PROJECT_TMP/$path" || -L "$PROJECT_TMP/$path" ]]; then
     pass "project has $path"
@@ -207,7 +329,7 @@ do
   fi
 done
 
-if [[ -L "$PROJECT_TMP/.agents/skills" && -e "$PROJECT_TMP/.agents/skills/rpi-plan-create/SKILL.md" ]]; then
+if [[ -L "$PROJECT_TMP/.agents/skills" && -e "$PROJECT_TMP/.agents/skills/create-plan/SKILL.md" ]]; then
   pass "project skills resolve to harness"
 else
   fail "project skills symlink broken"
@@ -237,8 +359,9 @@ else
   fail "install.sh --project (idempotent)"
 fi
 
-trap - EXIT
 cleanup_project_tmp
+trap - EXIT
+cleanup_install_home
 
 echo ""
 if [[ "$failures" -gt 0 ]]; then
