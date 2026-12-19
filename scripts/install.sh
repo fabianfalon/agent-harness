@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# Safe multi-provider symlink installer for the personal agent harness.
+# Safe multi-provider installer for the agent harness.
 #
 # Usage:
-#   ./scripts/install.sh                         # wire this harness repo
+#   ./scripts/install.sh                         # wire this harness repo and user skill dirs
 #   ./scripts/install.sh --project /path/to/app  # scaffold a target project
 #   ./scripts/install.sh --dry-run
 #   ./scripts/install.sh --force                 # retarget wrong symlinks only
-#
-# Playbook docs (machine-local; harness mode + later project phases):
-#   PLAYBOOK_DOCS=/path/to/playbook/docs ./scripts/install.sh
-# Default: sibling repo ../agentic-engineering-playbook/docs
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,12 +15,10 @@ DRY_RUN=false
 FORCE=false
 MODE="harness"
 PROJECT_PATH=""
-PLAYBOOK_DOCS_DEFAULT="$(cd "$ROOT/.." && pwd)/agentic-engineering-playbook/docs"
-PLAYBOOK_DOCS="${PLAYBOOK_DOCS:-$PLAYBOOK_DOCS_DEFAULT}"
 
 usage() {
   cat <<EOF
-Personal agent harness — symlink installer
+Agent harness installer
 
 USAGE
   ./scripts/install.sh [--dry-run] [--force] [--help]
@@ -32,17 +26,12 @@ USAGE
 
 OPTIONS
   --project <path>  Scaffold <path> (must be an existing directory) with
-                    AGENTS.md, CLAUDE.md, skill/provider symlinks, plans
-                    template, safety hooks, docs-index, and optional playbook
-                    docs link. Existing AGENTS.md is skipped (not overwritten).
+                    AGENTS.md, CLAUDE.md, docs/, skill/provider symlinks, plans
+                    template, and safety hooks. Existing AGENTS.md is skipped.
   --dry-run         Show what would be done without writing.
   --force           Replace an existing symlink that points to a different target.
                     Real files/directories are never removed.
   --help            Show this message.
-
-ENV
-  PLAYBOOK_DOCS   Absolute path to playbook docs directory.
-                  Default: $PLAYBOOK_DOCS_DEFAULT
 EOF
 }
 
@@ -218,6 +207,39 @@ copy_dir_if_missing() {
   echo "copied  $dest_disp/"
 }
 
+# Copy files from src into dest without overwriting existing files.
+copy_tree_merge() {
+  local src="$1"
+  local dest="$2"
+  local dest_disp
+  local file
+  local rel
+
+  dest_disp="$(rel_display "$dest")"
+
+  if [[ ! -d "$src" ]]; then
+    echo "error: source directory missing: $src" >&2
+    exit 1
+  fi
+
+  if [[ "$DRY_RUN" == true ]]; then
+    echo "dry-run  merge tree $dest_disp"
+    return 0
+  fi
+
+  mkdir -p "$dest"
+  while IFS= read -r file; do
+    rel="${file#"$src"/}"
+    if [[ -e "$dest/$rel" || -L "$dest/$rel" ]]; then
+      echo "skip    $dest_disp/$rel (exists)"
+      continue
+    fi
+    mkdir -p "$(dirname "$dest/$rel")"
+    cp "$file" "$dest/$rel"
+    echo "copied  $dest_disp/$rel"
+  done < <(find "$src" -type f | sort)
+}
+
 touch_if_missing() {
   local dest="$1"
   local dest_disp
@@ -239,14 +261,55 @@ touch_if_missing() {
   echo "created $dest_disp"
 }
 
+# Link each harness skill into a user skill directory.
+# If the directory is missing, create it. Never delete real skill folders.
+link_user_skills() {
+  local dest_root="$1"
+  local skill_dir
+  local name
+  local dest
+
+  if [[ -L "$dest_root" ]]; then
+    safe_symlink_abs "$ROOT/.agents/skills" "$dest_root" absolute
+    return 0
+  fi
+
+  if [[ -e "$dest_root" && ! -d "$dest_root" ]]; then
+    echo "error: $dest_root exists and is not a directory. Refusing to delete real content." >&2
+    exit 1
+  fi
+
+  if [[ "$DRY_RUN" != true ]]; then
+    mkdir -p "$dest_root"
+  else
+    echo "dry-run  mkdir -p $dest_root"
+  fi
+
+  for skill_dir in "$ROOT/.agents/skills"/*/; do
+    [[ -d "$skill_dir" ]] || continue
+    [[ -f "${skill_dir}SKILL.md" ]] || continue
+    name="$(basename "$skill_dir")"
+    dest="$dest_root/$name"
+    if [[ -e "$dest" && ! -L "$dest" ]]; then
+      echo "skip    $dest (exists, not a symlink)"
+      continue
+    fi
+    safe_symlink_abs "${skill_dir%/}" "$dest" absolute
+  done
+}
+
 # --- modes ------------------------------------------------------------
 
 install_harness() {
+  if [[ ! -d "$ROOT/docs" ]]; then
+    echo "error: vendored docs directory missing: $ROOT/docs" >&2
+    exit 1
+  fi
+
   safe_symlink_abs "$(abs_under "$ROOT" "AGENTS.md")" "$(abs_under "$ROOT" "CLAUDE.md")"
   safe_symlink_abs "$(abs_under "$ROOT" ".agents/skills")" "$(abs_under "$ROOT" ".opencode/skills")"
   safe_symlink_abs "$(abs_under "$ROOT" ".agents/skills")" "$(abs_under "$ROOT" ".claude/skills")"
   safe_symlink_abs "$(abs_under "$ROOT" ".agents/skills")" "$(abs_under "$ROOT" ".cursor/skills")"
-  safe_symlink_abs "$PLAYBOOK_DOCS" "$(abs_under "$ROOT" ".agents/docs")"
 
   local asset
   for asset in \
@@ -267,10 +330,16 @@ install_harness() {
   fi
 
   echo ""
+  echo "Linking skills into user directories"
+  link_user_skills "$HOME/.agents/skills"
+  link_user_skills "$HOME/.claude/skills"
+  link_user_skills "$HOME/.cursor/skills"
+
+  echo ""
   if [[ "$DRY_RUN" == true ]]; then
     echo "Dry run complete. No filesystem changes were made."
   else
-    echo "Personal agent harness symlinks installed."
+    echo "Agent harness installed."
   fi
 }
 
@@ -320,20 +389,12 @@ install_project() {
     chmod +x "$project/.cursor/hooks/block-env-dump.sh"
   fi
 
-  # Playbook docs (best-effort)
-  if [[ -d "$PLAYBOOK_DOCS" ]]; then
-    safe_symlink_abs "$PLAYBOOK_DOCS" "$project/.agents/docs" absolute
-  else
-    echo "skip    .agents/docs (playbook docs not found at $PLAYBOOK_DOCS)"
-    echo "        Set PLAYBOOK_DOCS=/path/to/docs and re-run --project to link them."
-  fi
-
+  copy_tree_merge "$ROOT/docs" "$project/docs"
   copy_file_if_missing "$ROOT/.agents/docs-index.md" "$project/.agents/docs-index.md"
 
   echo ""
   echo "Suggested .gitignore entries for the target project (not applied automatically):"
   cat <<'EOF'
-  .agents/docs
   .agents/plans/*
   !.agents/plans/.gitkeep
   !.agents/plans/_template/
@@ -344,12 +405,12 @@ EOF
   if [[ "$DRY_RUN" == true ]]; then
     echo "Dry run complete. No filesystem changes were made."
   else
-    echo "Project scaffolded for personal agent harness (core + hooks/docs)."
-    echo "Next: open the project in your agent and run rpi-plan-create."
+    echo "Project scaffolded for the agent harness (core + hooks/docs)."
+    echo "Next: open the project in your agent and run create-plan."
   fi
 }
 
-# --- run --------------------------------------------------------------
+# --- run -------------------------------------------------------------
 
 case "$MODE" in
   harness)

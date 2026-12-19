@@ -5,4 +5,4 @@ permission:
   edit: deny
   bash: ask
 ---
-Use the code-review skill. Never modify files. Report only substantiated, actionable findings.
+Use the review-pr skill. Never modify files. Report only substantiated, actionable findings.

@@ -2,32 +2,36 @@
 name: "{plan_name}"
 description: "{one-line description}"
 created_at: "{YYYY-MM-DDTHH:MM:SSZ}"
-
-created_by:
-  tool: "{Cursor|Claude Code|OpenCode|...}"
-  model:
-    name: "{model}"
-    version: "{version}"
-    reasoning_effort: "{low|medium|high}"
+status: draft
 ---
 
 # {Title}
 
-## Goal
+## Spec
 
-{1–3 sentences}
+### Goal
+
+{1-3 sentences}
+
+### Acceptance criteria
+
+- Given {context}, When {action}, Then {observable result}.
+
+### Out of scope
+
+- {what this plan will not do}
+
+### Decisions
+
+- {agreed or proposed decision}
+
+### Notes
+
+- {optional: bugs or discoveries found while exploring; not work items unless asked}
 
 ## Context
 
 - Relevant paths and docs (link them)
-
-## Constraints
-
-- {hard limits / non-goals}
-
-## Acceptance criteria
-
-- [ ] {observable outcome}
 
 ## Public contracts
 
@@ -37,29 +41,29 @@ created_by:
 
 ## Phases
 
-### Phase 1 — {short name}
+### Phase 1: {short name}
 
 **Description:** {vertical slice}
 
-- [ ] {action}
-- [ ] Verify with the project's checks. Fix issues if any.
-- [ ] STOP. Present changes for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
+**Public contracts**
 
-### Phase 2 — {short name}
+- {contracts this phase creates, changes, or deletes}
+
+- [ ] {action}
+- [ ] Run `/run-checks` and fix every failure.
+- [ ] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+
+### Phase 2: {short name}
 
 **Description:** {vertical slice}
 
+**Public contracts**
+
+- {contracts this phase creates, changes, or deletes}
+
 - [ ] {action}
-- [ ] Verify with the project's checks. Fix issues if any.
-- [ ] STOP. Present changes for review and suggest commit messages. Do NOT proceed to the next phase until the user explicitly asks.
-
-## Risks
-
-- {risk}
-
-## Open questions
-
-- {question}
+- [ ] Run `/run-checks` and fix every failure.
+- [ ] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
 
 ## Next step
 

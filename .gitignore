@@ -9,10 +9,7 @@ Thumbs.db
 .opencode/sessions/
 .opencode/cache/
 
-# Playbook docs are linked locally by install.sh (not vendored in this repo)
-.agents/docs
-
-# Working RPI plans (keep template + optional bootstrap example)
+# Working plans (keep template, bootstrap examples, and the unify plan)
 .agents/plans/*
 !.agents/plans/.gitkeep
 !.agents/plans/_template/
@@ -21,6 +18,8 @@ Thumbs.db
 !.agents/plans/2026_08_20-personal-harness-foundation/**
 !.agents/plans/2026_08_20-install-project-scaffold/
 !.agents/plans/2026_08_20-install-project-scaffold/**
+!.agents/plans/2026_12_19-unify-harness/
+!.agents/plans/2026_12_19-unify-harness/**
 
 # Conversation exports next to plans (may contain private context)
 .agents/plans/**/*-conversation.md
