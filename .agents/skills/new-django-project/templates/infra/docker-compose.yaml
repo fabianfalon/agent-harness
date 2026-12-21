@@ -1,0 +1,119 @@
+name: <project_name>
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    expose:
+      - 5432
+    ports:
+      - name: db
+        target: "5432"
+        host_ip: 0.0.0.0
+        published: "5432"
+        protocol: tcp
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      start_period: 20s
+      start_interval: 1s
+      timeout: 1s
+    configs:
+      - source: init.sql
+        target: /docker-entrypoint-initdb.d/createdb.sql
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  app:
+    depends_on:
+      smtp:
+        condition: service_started
+      db:
+        condition: service_healthy
+    image: ${LOCAL_APP_IMAGE_NAME:-${COMPOSE_PROJECT_NAME}-app}
+    build:
+      context: ../backend/
+      dockerfile: Dockerfile
+      network: host
+    env_file:
+      - ../backend/django.env
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgres://<project_name>:<project_name>@db:5432/<project_name>}
+      - EMAIL_URL=${EMAIL_URL:-smtp://smtp:1025}
+    restart: no
+    links:
+      - ${LOCAL_DATABASE_SERVICE:-db}:db
+    ports:
+      - "8000:8000"
+    volumes:
+      - type: bind
+        source: ../backend/
+        target: /app/
+
+  web:
+    build:
+      context: ../frontend/
+      dockerfile: Dockerfile
+      network: host
+    env_file:
+      - ../frontend/.env
+    ports:
+      - "3000:3000"
+    volumes:
+      - type: bind
+        source: ../frontend/
+        target: /app/
+      - node_modules:/app/node_modules/
+    command: pnpm dev --host 0.0.0.0
+
+  smtp:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - ${LOCAL_SMTP_PORT:-1025}:1025
+      - 8025:8025
+    environment:
+      - MP_MAX_MESSAGES=5000
+      - MP_SMTP_AUTH_ACCEPT_ANY=1
+      - MP_SMTP_AUTH_ALLOW_INSECURE=1
+
+  pgadmin:
+    image: dpage/pgadmin4
+    restart: always
+    ports:
+      - "5050:80"
+    links:
+      - db:postgres
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=postgres
+    volumes:
+      - db-admin:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dozzle:
+    image: amir20/dozzle
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+
+configs:
+  init.sql:
+    content: |
+      CREATE USER <project_name> WITH PASSWORD '<project_name>';
+      CREATE DATABASE <project_name> OWNER <project_name> LOCALE 'en_US.utf8' ENCODING 'UTF8';
+      GRANT ALL PRIVILEGES ON DATABASE <project_name> TO <project_name>;
+
+volumes:
+  db-data:
+  db-admin:
+  node_modules:

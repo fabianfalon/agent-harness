@@ -87,6 +87,14 @@ require_file ".agents/skills/make-migration/SKILL.md"
 require_file ".agents/skills/new-endpoint/SKILL.md"
 require_file ".agents/skills/new-django-app/SKILL.md"
 require_file ".agents/skills/new-django-project/SKILL.md"
+require_dir ".agents/skills/new-django-project/templates"
+require_file ".agents/skills/new-django-project/templates/Makefile"
+require_file ".agents/skills/new-django-project/templates/infra/docker-compose.yaml"
+require_file ".agents/skills/new-django-project/templates/infra/docker-compose.backend.yaml"
+require_file ".agents/skills/new-django-project/templates/backend/manage.py"
+require_file ".agents/skills/new-django-project/templates/backend/apps/accounts/models.py"
+require_file ".agents/skills/new-django-project/templates/frontend/package.json"
+require_file ".agents/skills/new-django-project/templates/frontend/src/router/index.ts"
 require_file ".agents/plans/_template/plan.md"
 require_file ".opencode/agents/planner.md"
 require_file ".opencode/agents/implementer.md"
@@ -171,6 +179,26 @@ if grep -R -n -E '\.agents/docs/|factory\.conf|docs/conventions/' .agents/skills
   fail "a skill still points at .agents/docs, factory.conf, or docs/conventions"
 else
   pass "skills read docs/ with no playbook or factory paths"
+fi
+
+django_skill=".agents/skills/new-django-project/SKILL.md"
+django_skill_lines="$(wc -l < "$django_skill" | tr -d ' ')"
+if [[ "$django_skill_lines" -lt 100 ]]; then
+  pass "new-django-project SKILL.md is under 100 lines"
+else
+  fail "new-django-project SKILL.md is $django_skill_lines lines; keep it under 100"
+fi
+
+if grep -q 'templates/' "$django_skill"; then
+  pass "new-django-project SKILL.md points at templates/"
+else
+  fail "new-django-project SKILL.md does not point at templates/"
+fi
+
+if grep -q $'\t' .agents/skills/new-django-project/templates/Makefile; then
+  pass "new-django-project Makefile template uses tabs"
+else
+  fail "new-django-project Makefile template must use tabs"
 fi
 
 if grep -q 'create-plan' AGENTS.md && grep -q 'implement-plan-phase' AGENTS.md; then
@@ -493,6 +521,12 @@ if [[ -f "$VENDOR_TMP/.agents/skills/create-plan/SKILL.md" && ! -L "$VENDOR_TMP/
   fi
 else
   fail "--vendor-skills should copy create-plan into the project"
+fi
+
+if [[ -f "$VENDOR_TMP/.agents/skills/new-django-project/templates/backend/manage.py" ]]; then
+  pass "--vendor-skills copies new-django-project templates"
+else
+  fail "--vendor-skills should copy new-django-project templates"
 fi
 
 cleanup_vendor_tmp

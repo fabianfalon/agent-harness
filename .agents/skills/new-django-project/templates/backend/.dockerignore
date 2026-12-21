@@ -1,0 +1,10 @@
+.git/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.sqlite3
+django.env
+.env
+staticfiles/
