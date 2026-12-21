@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .cursor/hooks/block-env-dump.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.cursor/hooks/block-env-dump.sh\""
           }
         ]
       }

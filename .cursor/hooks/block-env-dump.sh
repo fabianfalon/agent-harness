@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cursor beforeShellExecution hook.
+# Shared Claude Code / Cursor shell guard.
 # Guardrail only: blocks env dumps and naive .env reads. Easy to bypass.
 #
 # Intentionally does NOT block `export VAR=value` (normal shell setup).
@@ -8,9 +8,37 @@ set -euo pipefail
 
 input=$(cat)
 
-command=$(echo "$input" | jq -r '.input.command // .command // empty')
+command=""
+if extracted=$(
+  printf '%s' "$input" | python3 -c '
+import json
+import sys
+
+try:
+    payload = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+
+if not isinstance(payload, dict):
+    sys.exit(0)
+
+command = ""
+tool_input = payload.get("tool_input")
+if isinstance(tool_input, dict) and isinstance(tool_input.get("command"), str):
+    command = tool_input["command"]
+if not command:
+    nested = payload.get("input")
+    if isinstance(nested, dict) and isinstance(nested.get("command"), str):
+        command = nested["command"]
+if not command and isinstance(payload.get("command"), str):
+    command = payload["command"]
+sys.stdout.write(command)
+' 2>/dev/null
+); then
+  command="$extracted"
+fi
 if [[ -z "$command" ]]; then
-  # Unknown payload shape: fail open (guardrail, not a security boundary).
+  # Unknown payload shape or unreadable input: fail open (guardrail, not a security boundary).
   exit 0
 fi
 
