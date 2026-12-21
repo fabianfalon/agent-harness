@@ -385,10 +385,6 @@ fi
 for path in \
   "AGENTS.md" \
   "CLAUDE.md" \
-  ".agents/skills" \
-  ".cursor/skills" \
-  ".claude/skills" \
-  ".opencode/skills" \
   ".agents/plans/.gitkeep" \
   ".agents/plans/_template/plan.md" \
   ".cursor/hooks.json" \
@@ -406,10 +402,29 @@ do
   fi
 done
 
-if [[ -L "$PROJECT_TMP/.agents/skills" && -e "$PROJECT_TMP/.agents/skills/create-plan/SKILL.md" ]]; then
-  pass "project skills resolve to harness"
-else
-  fail "project skills symlink broken"
+for path in \
+  ".agents/skills" \
+  ".cursor/skills" \
+  ".claude/skills" \
+  ".opencode/skills"
+do
+  if [[ -e "$PROJECT_TMP/$path" || -L "$PROJECT_TMP/$path" ]]; then
+    fail "default --project should not create $path"
+  else
+    pass "default --project leaves $path to the global install"
+  fi
+done
+
+absolute_links=0
+while IFS= read -r link; do
+  target="$(readlink "$link")"
+  if [[ "$target" = /* ]]; then
+    fail "absolute symlink in default --project tree: $link -> $target"
+    absolute_links=$((absolute_links + 1))
+  fi
+done < <(find "$PROJECT_TMP" -type l)
+if [[ "$absolute_links" -eq 0 ]]; then
+  pass "default --project tree has no absolute symlinks"
 fi
 
 if [[ -x "$PROJECT_TMP/.cursor/hooks/block-env-dump.sh" ]]; then
@@ -437,6 +452,37 @@ else
 fi
 
 cleanup_project_tmp
+
+echo ""
+echo "== --project --vendor-skills smoke =="
+VENDOR_TMP="$(mktemp -d "${TMPDIR:-/tmp}/harness-vendor.XXXXXX")"
+cleanup_vendor_tmp() {
+  rm -rf "$VENDOR_TMP"
+}
+
+if ./scripts/install.sh --project "$VENDOR_TMP" --vendor-skills >/dev/null; then
+  pass "install.sh --project --vendor-skills"
+else
+  fail "install.sh --project --vendor-skills"
+fi
+
+if [[ -f "$VENDOR_TMP/.agents/skills/create-plan/SKILL.md" && ! -L "$VENDOR_TMP/.agents/skills" ]]; then
+  pass "--vendor-skills copies create-plan"
+  printf 'KEEPME\n' >"$VENDOR_TMP/.agents/skills/create-plan/SKILL.md"
+  if ./scripts/install.sh --project "$VENDOR_TMP" --vendor-skills >/dev/null; then
+    if [[ "$(cat "$VENDOR_TMP/.agents/skills/create-plan/SKILL.md")" == "KEEPME" ]]; then
+      pass "--vendor-skills does not overwrite an existing file"
+    else
+      fail "--vendor-skills overwrote an existing skill file"
+    fi
+  else
+    fail "install.sh --project --vendor-skills (second run)"
+  fi
+else
+  fail "--vendor-skills should copy create-plan into the project"
+fi
+
+cleanup_vendor_tmp
 trap - EXIT
 cleanup_install_home
 

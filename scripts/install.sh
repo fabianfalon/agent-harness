@@ -4,6 +4,7 @@
 # Usage:
 #   ./scripts/install.sh                         # wire this harness repo and user skill dirs
 #   ./scripts/install.sh --project /path/to/app  # scaffold a target project
+#   ./scripts/install.sh --project /path/to/app --vendor-skills
 #   ./scripts/install.sh --dry-run
 #   ./scripts/install.sh --force                 # retarget wrong symlinks only
 set -euo pipefail
@@ -13,6 +14,7 @@ cd "$ROOT"
 
 DRY_RUN=false
 FORCE=false
+VENDOR_SKILLS=false
 MODE="harness"
 PROJECT_PATH=""
 
@@ -22,12 +24,15 @@ Agent harness installer
 
 USAGE
   ./scripts/install.sh [--dry-run] [--force] [--help]
-  ./scripts/install.sh --project <path> [--dry-run] [--force]
+  ./scripts/install.sh --project <path> [--vendor-skills] [--dry-run] [--force]
 
 OPTIONS
   --project <path>  Scaffold <path> (must be an existing directory) with
-                    AGENTS.md, CLAUDE.md, docs/, skill/provider symlinks, plans
-                    template, and safety hooks. Existing AGENTS.md is skipped.
+                    AGENTS.md, CLAUDE.md, docs/, plans template, and safety
+                    hooks. Skills come from the global install unless
+                    --vendor-skills is passed. Existing AGENTS.md is skipped.
+  --vendor-skills   Copy harness skills into the project. Existing files are
+                    left unchanged. Requires --project.
   --dry-run         Show what would be done without writing.
   --force           Replace an existing symlink that points to a different target.
                     Real files/directories are never removed.
@@ -39,6 +44,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=true; shift ;;
     --force) FORCE=true; shift ;;
+    --vendor-skills) VENDOR_SKILLS=true; shift ;;
     --project)
       MODE="project"
       if [[ -z "${2:-}" ]]; then
@@ -57,6 +63,12 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ "$VENDOR_SKILLS" == true && "$MODE" != "project" ]]; then
+  echo "error: --vendor-skills requires --project" >&2
+  usage >&2
+  exit 1
+fi
 
 # --- path helpers -----------------------------------------------------
 
@@ -205,6 +217,31 @@ copy_dir_if_missing() {
   mkdir -p "$(dirname "$dest")"
   cp -R "$src" "$dest"
   echo "copied  $dest_disp/"
+}
+
+# Copy harness skills into a project as real files. Existing files stay.
+# Adapter directories are relative links so the project stays portable.
+vendor_project_skills() {
+  local project="$1"
+  local skills_dest="$project/.agents/skills"
+
+  if [[ -L "$skills_dest" ]]; then
+    echo "error: $(rel_display "$skills_dest") is a symlink. Refusing to copy skills through it. Move it aside and re-run." >&2
+    exit 1
+  fi
+
+  if [[ -e "$skills_dest" && ! -d "$skills_dest" ]]; then
+    echo "error: $(rel_display "$skills_dest") exists and is not a directory. Refusing to delete real content." >&2
+    exit 1
+  fi
+
+  copy_tree_merge "$ROOT/.agents/skills" "$skills_dest"
+
+  if [[ -e "$project/AGENTS.md" || -L "$project/AGENTS.md" || "$DRY_RUN" == true ]]; then
+    safe_symlink_abs "$skills_dest" "$project/.cursor/skills"
+    safe_symlink_abs "$skills_dest" "$project/.claude/skills"
+    safe_symlink_abs "$skills_dest" "$project/.opencode/skills"
+  fi
 }
 
 # Copy files from src into dest without overwriting existing files.
@@ -368,13 +405,11 @@ install_project() {
     safe_symlink_abs "$project/AGENTS.md" "$project/CLAUDE.md"
   fi
 
-  # Skills: project → harness (absolute link; reliable from any project path)
-  safe_symlink_abs "$ROOT/.agents/skills" "$project/.agents/skills" absolute
-
-  # Provider adapters inside the project
-  safe_symlink_abs "$project/.agents/skills" "$project/.cursor/skills"
-  safe_symlink_abs "$project/.agents/skills" "$project/.claude/skills"
-  safe_symlink_abs "$project/.agents/skills" "$project/.opencode/skills"
+  if [[ "$VENDOR_SKILLS" == true ]]; then
+    vendor_project_skills "$project"
+  else
+    echo "skip    project skills (global install; pass --vendor-skills to copy them)"
+  fi
 
   # Plans scaffold
   touch_if_missing "$project/.agents/plans/.gitkeep"
