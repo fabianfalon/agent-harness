@@ -223,11 +223,11 @@ This checks the layout, docs, skill names, safety hooks, and a temporary install
 
 ## Safety model
 
-Hooks and plugins block naive `export`, env dumps, and some `.env` reads:
+Hooks and plugins block naive `export`, env dumps, and some `.env` reads. Claude Code also denies Read of `.env` files through `permissions.deny` in `.claude/settings.json`.
 
 | Agent | Mechanism |
 |-------|-----------|
-| Claude Code | `.claude/settings.json` PreToolUse guard |
+| Claude Code | `.claude/settings.json` PreToolUse guard and `permissions.deny` |
 | Cursor | `.cursor/hooks.json` and `.cursor/hooks/block-env-dump.sh` |
 | OpenCode | `.opencode/plugins/block-env-dump.ts` |
 

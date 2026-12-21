@@ -287,6 +287,42 @@ if grep -q 'CLAUDE_PROJECT_DIR/.cursor/hooks/block-env-dump.sh' .claude/settings
 else
   fail "Claude hook should call the guard script through CLAUDE_PROJECT_DIR"
 fi
+hook_status=0
+echo '{"command":"cat backend/.env"}' | bash .cursor/hooks/block-env-dump.sh >/dev/null 2>&1 || hook_status=$?
+if [[ "$hook_status" -eq 2 ]]; then
+  pass "block-env-dump.sh rejects cat backend/.env"
+else
+  fail "block-env-dump.sh should exit 2 for cat backend/.env (got $hook_status)"
+fi
+hook_status=0
+echo '{"command":"grep . .env"}' | bash .cursor/hooks/block-env-dump.sh >/dev/null 2>&1 || hook_status=$?
+if [[ "$hook_status" -eq 2 ]]; then
+  pass "block-env-dump.sh rejects grep . .env"
+else
+  fail "block-env-dump.sh should exit 2 for grep . .env (got $hook_status)"
+fi
+hook_status=0
+echo '{"command":"/usr/bin/printenv"}' | bash .cursor/hooks/block-env-dump.sh >/dev/null 2>&1 || hook_status=$?
+if [[ "$hook_status" -eq 2 ]]; then
+  pass "block-env-dump.sh rejects /usr/bin/printenv"
+else
+  fail "block-env-dump.sh should exit 2 for /usr/bin/printenv (got $hook_status)"
+fi
+hook_status=0
+echo '{"command":"python3 -c \"print(os.environ)\""}' | bash .cursor/hooks/block-env-dump.sh >/dev/null 2>&1 || hook_status=$?
+if [[ "$hook_status" -eq 2 ]]; then
+  pass "block-env-dump.sh rejects python os.environ dump"
+else
+  fail "block-env-dump.sh should exit 2 for python os.environ dump (got $hook_status)"
+fi
+if grep -Fq 'Read(./.env)' .claude/settings.json \
+  && grep -Fq 'Read(./.env.*)' .claude/settings.json \
+  && grep -Fq 'Read(**/.env)' .claude/settings.json \
+  && grep -Fq 'Read(**/.env.*)' .claude/settings.json; then
+  pass "Claude settings deny Read of .env files"
+else
+  fail "Claude settings should deny Read of .env files"
+fi
 
 echo ""
 echo "== install idempotency =="

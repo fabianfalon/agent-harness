@@ -45,7 +45,7 @@ fi
 # Normalize whitespace for matching.
 normalized=$(echo "$command" | tr '\n' ' ' | sed 's/[[:space:]]\{1,\}/ /g')
 
-if echo "$normalized" | grep -qiE '(^|[[:space:];|&])printenv([[:space:];|&]|$)'; then
+if echo "$normalized" | grep -qiE '(^|[[:space:];|&])([^[:space:];|&]*/)?printenv([[:space:];|&]|$)'; then
   echo "Blocked: printenv is not allowed by harness safety policy (guardrail only)." >&2
   exit 2
 fi
@@ -62,8 +62,13 @@ if echo "$normalized" | grep -qiE '(^|[[:space:];|&])export[[:space:]]*$|(^|[[:s
   exit 2
 fi
 
-if echo "$normalized" | grep -qiE '(^|[[:space:];|&])(cat|head|tail|less|more)[[:space:]]+(\./)?\.env(\.[[:alnum:]_-]+)?([[:space:];|&]|$)'; then
+if echo "$normalized" | grep -qiE '(^|[[:space:];|&])(cat|head|tail|less|more|grep)([[:space:]]+[^[:space:];|&]+)*[[:space:]]+([^[:space:];|&]*/)?\.env(\.[[:alnum:]_.-]+)?([[:space:];|&]|$)'; then
   echo "Blocked: reading .env files via the shell is not allowed by harness safety policy (guardrail only)." >&2
+  exit 2
+fi
+
+if echo "$normalized" | grep -qiE 'os\.environ'; then
+  echo "Blocked: dumping os.environ is not allowed by harness safety policy (guardrail only)." >&2
   exit 2
 fi
 
