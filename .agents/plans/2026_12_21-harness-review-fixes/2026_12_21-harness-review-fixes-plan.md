@@ -2,8 +2,8 @@
 name: "2026_12_21-harness-review-fixes"
 description: "Fix the Claude safety hook, add deny rules, stop absolute --project skill links, and make AGENTS.md stack-neutral."
 created_at: "2026-12-21T19:55:02Z"
-status: in_progress
-last_implementation_at: "2026-12-21T20:06:15Z"
+status: completed
+last_implementation_at: "2026-12-21T20:09:11Z"
 ---
 
 # Harness review fixes
@@ -152,12 +152,19 @@ Make the first four review items usable: the safety hook blocks in Claude Code a
 - Modify `scripts/verify.sh` so a scaffolded empty project `AGENTS.md` does not require `make contracts` or `make check-migrations`.
 - Modify `README.md` if the scaffold description names stack commands.
 
-- [ ] Add a verify case first: `--project` on an empty directory writes an `AGENTS.md` with no unconditional `make contracts` or `make check-migrations`.
-- [ ] Rewrite `AGENTS.md` as the neutral core plus the docs map.
-- [ ] Keep Django, FastAPI, and Vue conventions in the existing docs files.
-- [ ] Run `/run-checks` and fix every failure.
-- [ ] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+- [x] Add a verify case first: `--project` on an empty directory writes an `AGENTS.md` with no unconditional `make contracts` or `make check-migrations`.
+- [x] Rewrite `AGENTS.md` as the neutral core plus the docs map.
+- [x] Keep Django, FastAPI, and Vue conventions in the existing docs files.
+- [x] Run `/run-checks` and fix every failure.
+- [x] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+
+**Notes**
+
+- Phase 4 does not auto-detect the stack. `AGENTS.md` tells the agent to read a stack doc only when that stack exists.
+- `install.sh` already skips an existing `AGENTS.md`, so it did not change.
+- README did not name stack commands, so it did not change.
+- Django, FastAPI, and Vue conventions stayed in the existing docs files.
 
 ## Next step
 
-Review Phase 3. Implement **Phase 4** only after that review.
+The plan is complete. Review Phase 4.

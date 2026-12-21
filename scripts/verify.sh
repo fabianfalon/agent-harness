@@ -402,6 +402,19 @@ do
   fi
 done
 
+unconditional_stack_commands=0
+while IFS= read -r line; do
+  if [[ "$line" == *"make contracts"* || "$line" == *"make check-migrations"* ]]; then
+    if [[ "$line" != *"only when that target exists"* ]]; then
+      fail "scaffolded AGENTS.md requires a stack Make target unconditionally: $line"
+      unconditional_stack_commands=$((unconditional_stack_commands + 1))
+    fi
+  fi
+done <"$PROJECT_TMP/AGENTS.md"
+if [[ "$unconditional_stack_commands" -eq 0 ]]; then
+  pass "scaffolded AGENTS.md has no unconditional make contracts or make check-migrations"
+fi
+
 for path in \
   ".agents/skills" \
   ".cursor/skills" \
