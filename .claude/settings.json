@@ -1,4 +1,12 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -6,7 +14,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .cursor/hooks/block-env-dump.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.cursor/hooks/block-env-dump.sh\""
           }
         ]
       }
