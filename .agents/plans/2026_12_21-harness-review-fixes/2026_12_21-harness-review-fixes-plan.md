@@ -2,8 +2,8 @@
 name: "2026_12_21-harness-review-fixes"
 description: "Fix the Claude safety hook, add deny rules, stop absolute --project skill links, and make AGENTS.md stack-neutral."
 created_at: "2026-12-21T19:55:02Z"
-status: in_progress
-last_implementation_at: "2026-12-21T20:01:01Z"
+status: completed
+last_implementation_at: "2026-12-21T20:09:11Z"
 ---
 
 # Harness review fixes
@@ -129,11 +129,17 @@ Make the first four review items usable: the safety hook blocks in Claude Code a
 - Modify `scripts/verify.sh` so a default `--project` tree has no absolute symlinks.
 - Modify `README.md` so Option B says skills come from the global install, and documents `--vendor-skills`.
 
-- [ ] Add verify cases first: default `--project` has no absolute symlinks and no project skill directories; `--vendor-skills` copies `create-plan` and does not overwrite an existing file.
-- [ ] Change `install.sh` and the README.
-- [ ] Keep `--project` copying `AGENTS.md`, `CLAUDE.md`, `docs/`, plans, and hooks.
-- [ ] Run `/run-checks` and fix every failure.
-- [ ] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+- [x] Add verify cases first: default `--project` has no absolute symlinks and no project skill directories; `--vendor-skills` copies `create-plan` and does not overwrite an existing file.
+- [x] Change `install.sh` and the README.
+- [x] Keep `--project` copying `AGENTS.md`, `CLAUDE.md`, `docs/`, plans, and hooks.
+- [x] Run `/run-checks` and fix every failure.
+- [x] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+
+**Notes**
+
+- `--vendor-skills` also writes relative adapter links from `.claude/skills`, `.cursor/skills`, and `.opencode/skills` to `.agents/skills`, so a vendored project can find the copied skills.
+- A default `--project` re-run leaves an older absolute `.agents/skills` symlink in place. `--vendor-skills` refuses to copy through that symlink; move it aside first.
+- `Makefile` `install-project` still runs the default `--project` path.
 
 ### Phase 4: Stack-neutral `AGENTS.md`
 
@@ -146,12 +152,19 @@ Make the first four review items usable: the safety hook blocks in Claude Code a
 - Modify `scripts/verify.sh` so a scaffolded empty project `AGENTS.md` does not require `make contracts` or `make check-migrations`.
 - Modify `README.md` if the scaffold description names stack commands.
 
-- [ ] Add a verify case first: `--project` on an empty directory writes an `AGENTS.md` with no unconditional `make contracts` or `make check-migrations`.
-- [ ] Rewrite `AGENTS.md` as the neutral core plus the docs map.
-- [ ] Keep Django, FastAPI, and Vue conventions in the existing docs files.
-- [ ] Run `/run-checks` and fix every failure.
-- [ ] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+- [x] Add a verify case first: `--project` on an empty directory writes an `AGENTS.md` with no unconditional `make contracts` or `make check-migrations`.
+- [x] Rewrite `AGENTS.md` as the neutral core plus the docs map.
+- [x] Keep Django, FastAPI, and Vue conventions in the existing docs files.
+- [x] Run `/run-checks` and fix every failure.
+- [x] STOP. Present the changes for review and suggest commit messages. Do not start the next phase until the user asks.
+
+**Notes**
+
+- Phase 4 does not auto-detect the stack. `AGENTS.md` tells the agent to read a stack doc only when that stack exists.
+- `install.sh` already skips an existing `AGENTS.md`, so it did not change.
+- README did not name stack commands, so it did not change.
+- Django, FastAPI, and Vue conventions stayed in the existing docs files.
 
 ## Next step
 
-Review Phase 2. Implement **Phase 3** only after that review.
+The plan is complete. Review Phase 4.

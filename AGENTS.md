@@ -35,59 +35,9 @@ Plans live under `.agents/plans/` and are written in English.
 - Never claim a check passed unless it was actually run.
 - Self-documenting code over explanatory comments; only comment the *why*, never the *what*.
 
-## Stack
+## Stack docs
 
-Django, FastAPI, Python 3.12+, Vue 3, PostgreSQL. Prefer the target repository's docs if they conflict with this harness.
-
-### API design
-
-- Read `docs/backend/api-design.md` before creating or modifying any endpoint
-- Resources are plural nouns, HTTP methods express intent, status codes are always accurate
-- All list endpoints are paginated
-- All errors follow the same `{ error: { code, message, detail } }` shape
-
-### Backend
-
-- Python: follow ruff configuration in `ruff.toml`
-- Explicit return types on all functions
-- No `print()` in production code: use the logger
-- Read `docs/testing/pytest-conventions.md` before writing tests
-- No mocks outside test files
-- Use factories (factory_boy) over hardcoded fixtures
-- Test behavior, not implementation
-
-### Django
-
-- Read `docs/backend/django-app-structure.md` before creating or modifying apps
-- One app per bounded domain
-- Business logic lives in views or dedicated modules, not in models
-- Models are data definitions only: no business logic in `save()` or `clean()`
-
-### FastAPI (DDD)
-
-- Read `docs/backend/fastapi-ddd-structure.md` before creating or modifying anything
-- Four-layer DDD: `api → infrastructure → application → domain`
-- Layer boundaries are enforced by import-linter: run `make contracts` after changes
-- Endpoints are thin: validate input with Pydantic schemas, delegate to a use case
-- One use case class per operation, in `src/application/`
-- Domain entities have zero framework dependencies
-- Dependency wiring lives exclusively in `src/api/v1/dependencies.py`
-
-### Frontend
-
-- Read `docs/frontend/vue-best-practices.md` before creating or modifying components
-- Always use `<script setup lang="ts">`
-- Logic reused across components goes in a composable
-- Components never call services directly: always go through a Pinia store
-- No `any` in TypeScript: define types in `src/types/`
-- Route protection via `meta` fields and a single global `beforeEach` guard: read `docs/frontend/vue-router-guards.md`
-
-### Database
-
-- Read `docs/database/naming-conventions.md` before creating migrations
-- Read `docs/database/migration-conventions.md` before schema changes
-- Never edit a migration that has already been applied to any environment
-- Always run `make check-migrations` after model changes
+This file does not assume a stack. Read a stack doc from the map below only when that stack exists in the project. Prefer the target repository's docs if they conflict with this harness.
 
 ## CLI tools to prefer
 
@@ -98,7 +48,7 @@ Django, FastAPI, Python 3.12+, Vue 3, PostgreSQL. Prefer the target repository's
 ## Security
 
 - Read `docs/security/owasp-top10.md` before implementing any feature that touches auth, permissions, user input, or sensitive data
-- Never trust user input: validate at the boundary with Pydantic or DRF serializers
+- Never trust user input: validate at the boundary
 - No secrets in code: use environment variables
 - No raw SQL unless using parameterized queries
 - Always verify resource ownership in views and use cases
@@ -125,8 +75,8 @@ Shell guardrails exist for OpenCode, Cursor, and Claude (`export`, env dumps, na
 ## Before finishing any task
 
 1. Run `run-checks` and fix all errors. In this harness repo, run `make verify`.
-2. Run `make contracts` if you touched any import across FastAPI layers
-3. If you created or modified a Django model, generate the migration
+2. Run `make contracts` only when that target exists.
+3. Run `make check-migrations` only when that target exists.
 4. If you identified a new convention during this task, run `create-doc`
 
 ## Docs map

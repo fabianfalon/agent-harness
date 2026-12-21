@@ -119,18 +119,25 @@ The same command with `make`:
 make install-project PROJECT=~/Projects/my-app
 ```
 
-`--project` copies or links:
+`--project` copies:
 
 - `AGENTS.md`, unless the project already has one
 - `CLAUDE.md`
 - `docs/`, without overwriting files that already exist
-- skill links for Claude Code, Cursor, and Codex
 - `.agents/plans/` and the plan template
 - safety hooks
 
+Skills stay on the global install from step 3. The project does not get skill links to this clone.
+
 Then open `~/Projects/my-app` in your agent and run `create-plan`.
 
-`--project` links that project's skills to this clone. Keep the clone in place, or run `--project` again after you move it.
+To copy the skills into the project instead, for example when the machine has no global install:
+
+```bash
+./scripts/install.sh --project ~/Projects/my-app --vendor-skills
+```
+
+`--vendor-skills` copies each skill and leaves existing files unchanged.
 
 ## If install stops with an error
 
