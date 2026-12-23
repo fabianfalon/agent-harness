@@ -56,9 +56,9 @@ last_implementation_at: "2026-12-19T13:10:00Z"
 - [scripts/install.sh](../../../scripts/install.sh)
 - [scripts/verify.sh](../../../scripts/verify.sh)
 - [.agents/skills/](../../skills/)
-- [.agents/docs-index.md](../../docs-index.md)
-- Playbook docs and skills: `/Users/fabianfalon/Projects/agentic-engineering-playbook`
-- Factory skills used as reference for portable wording: `/Users/fabianfalon/Projects/factory/skills`
+- [docs/README.md](../../../docs/README.md)
+- Playbook docs and skills: a sibling playbook checkout
+- Factory skills used as reference for portable wording: a sibling factory skills directory
 
 ## Public contracts
 

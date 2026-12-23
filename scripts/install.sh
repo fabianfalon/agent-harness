@@ -425,7 +425,6 @@ install_project() {
   fi
 
   copy_tree_merge "$ROOT/docs" "$project/docs"
-  copy_file_if_missing "$ROOT/.agents/docs-index.md" "$project/.agents/docs-index.md"
 
   echo ""
   echo "Suggested .gitignore entries for the target project (not applied automatically):"
