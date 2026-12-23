@@ -68,7 +68,6 @@ require_dir ".agents/skills"
 require_dir ".agents/plans"
 require_dir "docs"
 require_file "docs/README.md"
-require_file ".agents/docs-index.md"
 require_file ".agents/skills/create-plan/SKILL.md"
 require_file ".agents/skills/create-plan/resources/plan-guidelines.md"
 require_file ".agents/skills/implement-plan-phase/SKILL.md"
@@ -111,6 +110,20 @@ if [[ -e ".agents/docs" || -L ".agents/docs" ]]; then
   fail ".agents/docs should not exist; docs live in docs/"
 else
   pass "no playbook docs symlink"
+fi
+
+if [[ -e ".agents/docs-index.md" || -L ".agents/docs-index.md" ]]; then
+  fail ".agents/docs-index.md should not exist; docs live in docs/README.md"
+else
+  pass "compatibility docs-index is absent"
+fi
+
+home_prefix="/$(printf 'Users')/"
+if git grep -n -F "$home_prefix" -- . >/dev/null; then
+  fail "tracked files contain a machine-local absolute home path"
+  git grep -n -F "$home_prefix" -- . >&2 || true
+else
+  pass "tracked files have no machine-local absolute home paths"
 fi
 
 echo ""
@@ -415,7 +428,6 @@ for path in \
   ".cursor/hooks/block-env-dump.sh" \
   ".claude/settings.json" \
   ".opencode/plugins/block-env-dump.ts" \
-  ".agents/docs-index.md" \
   "docs/README.md" \
   "docs/backend/api-design.md"
 do
@@ -425,6 +437,12 @@ do
     fail "project missing $path"
   fi
 done
+
+if [[ -e "$PROJECT_TMP/.agents/docs-index.md" || -L "$PROJECT_TMP/.agents/docs-index.md" ]]; then
+  fail "default --project should not copy .agents/docs-index.md"
+else
+  pass "default --project does not copy .agents/docs-index.md"
+fi
 
 unconditional_stack_commands=0
 while IFS= read -r line; do
