@@ -87,6 +87,9 @@ require_file ".agents/skills/make-migration/SKILL.md"
 require_file ".agents/skills/new-endpoint/SKILL.md"
 require_file ".agents/skills/new-django-app/SKILL.md"
 require_file ".agents/skills/new-django-project/SKILL.md"
+require_file ".agents/skills/new-django-project/references/infra.md"
+require_file ".agents/skills/new-django-project/references/backend.md"
+require_file ".agents/skills/new-django-project/references/frontend.md"
 require_file ".agents/plans/_template/plan.md"
 require_file ".opencode/agents/planner.md"
 require_file ".opencode/agents/implementer.md"
@@ -171,6 +174,27 @@ if grep -R -n -E '\.agents/docs/|factory\.conf|docs/conventions/' .agents/skills
   fail "a skill still points at .agents/docs, factory.conf, or docs/conventions"
 else
   pass "skills read docs/ with no playbook or factory paths"
+fi
+
+django_skill=".agents/skills/new-django-project/SKILL.md"
+django_skill_lines="$(wc -l < "$django_skill" | tr -d ' ')"
+if [[ "$django_skill_lines" -lt 100 ]]; then
+  pass "new-django-project SKILL.md is under 100 lines"
+else
+  fail "new-django-project SKILL.md is $django_skill_lines lines; keep it under 100"
+fi
+
+if grep -q 'references/' "$django_skill"; then
+  pass "new-django-project SKILL.md points at references/"
+else
+  fail "new-django-project SKILL.md does not point at references/"
+fi
+
+django_py_files="$(find .agents/skills/new-django-project -type f -name '*.py' | wc -l | tr -d ' ')"
+if [[ "$django_py_files" -eq 0 ]]; then
+  pass "new-django-project skill contains no .py files"
+else
+  fail "new-django-project skill contains $django_py_files .py file(s)"
 fi
 
 if grep -q 'create-plan' AGENTS.md && grep -q 'implement-plan-phase' AGENTS.md; then
@@ -494,6 +518,14 @@ if [[ -f "$VENDOR_TMP/.agents/skills/create-plan/SKILL.md" && ! -L "$VENDOR_TMP/
 else
   fail "--vendor-skills should copy create-plan into the project"
 fi
+
+for ref_file in infra.md backend.md frontend.md; do
+  if [[ -f "$VENDOR_TMP/.agents/skills/new-django-project/references/$ref_file" ]]; then
+    pass "--vendor-skills copies new-django-project references/$ref_file"
+  else
+    fail "--vendor-skills should copy new-django-project references/$ref_file"
+  fi
+done
 
 cleanup_vendor_tmp
 trap - EXIT

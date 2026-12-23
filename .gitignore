@@ -22,6 +22,8 @@ Thumbs.db
 !.agents/plans/2026_12_19-unify-harness/**
 !.agents/plans/2026_12_21-harness-review-fixes/
 !.agents/plans/2026_12_21-harness-review-fixes/**
+!.agents/plans/2026_12_23-django-skill-references/
+!.agents/plans/2026_12_23-django-skill-references/**
 
 # Conversation exports next to plans (may contain private context)
 .agents/plans/**/*-conversation.md
