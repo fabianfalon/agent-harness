@@ -25,5 +25,8 @@ Thumbs.db
 !.agents/plans/2026_12_23-django-skill-references/
 !.agents/plans/2026_12_23-django-skill-references/**
 
+# Session logs (may contain private context)
+.agents/sessions/
+
 # Conversation exports next to plans (may contain private context)
 .agents/plans/**/*-conversation.md
