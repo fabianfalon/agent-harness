@@ -202,7 +202,7 @@ How to start a skill:
 | Cursor | `/create-plan` |
 | Codex | `/skills`, or `$create-plan` |
 
-Other skills: `grill-me`, `tdd`, `add-tests`, `run-checks`, `review-pr`, `debugging`, `security-audit`, `make-migration`, `new-endpoint`, `new-django-app`, `new-django-project`, `create-doc`.
+Other skills: `grill-me`, `tdd`, `add-tests`, `run-checks`, `review-pr`, `log-session`, `debugging`, `security-audit`, `make-migration`, `new-endpoint`, `new-django-app`, `new-django-project`, `create-doc`.
 
 Convention index: [`docs/README.md`](docs/README.md). Full rules: [`AGENTS.md`](AGENTS.md).
 
@@ -247,6 +247,7 @@ AGENTS.md                 agent rules; CLAUDE.md points here
 docs/                     convention docs
 .agents/skills/           shared skills
 .agents/plans/            Spec-Driven plans
+.agents/sessions/         local session logs, gitignored
 .claude/skills            link to .agents/skills
 .cursor/skills            link to .agents/skills
 .opencode/skills          link to .agents/skills

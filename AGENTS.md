@@ -14,6 +14,7 @@ You are an engineering agent. Optimize for correctness, maintainability, simplic
 - **Non-trivial feature:** read `docs/workflow/spec-driven-development.md`, then `create-plan`, human approval, `implement-plan-phase` **one phase at a time**, verify, review. Never auto-commit.
 - **Bug:** use the `debugging` skill (reproduce, root cause, regression test, fix, verify).
 - **Review:** use the `review-pr` skill (read-only).
+- **Pause or switch context:** use `log-session` before `/clear` or closing the session.
 - **TDD:** use the `tdd` skill.
 - **Commit:** use `commit` only when the user explicitly asks to commit. Never push unless asked.
 - **Capture a convention:** use `create-doc`.

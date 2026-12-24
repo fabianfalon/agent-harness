@@ -433,6 +433,7 @@ install_project() {
   !.agents/plans/.gitkeep
   !.agents/plans/_template/
   !.agents/plans/_template/**
+  .agents/sessions/
 EOF
 
   echo ""
